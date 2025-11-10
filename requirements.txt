@@ -1,0 +1,8 @@
+# Python dependencies untuk Subscriber
+# Sistem Pemantauan Gudang Bahan Kimia - PT. ChemMonitor
+
+# MQTT Client Library
+paho-mqtt==1.6.1
+
+# Instalasi:
+# pip install -r requirements.txt

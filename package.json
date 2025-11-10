@@ -1,0 +1,23 @@
+{
+  "name": "chemmonitor-subscriber",
+  "version": "1.0.0",
+  "description": "Subscriber untuk Sistem Pemantauan Gudang Bahan Kimia - PT. ChemMonitor",
+  "main": "subscriber_nodejs.js",
+  "scripts": {
+    "start": "node subscriber_nodejs.js",
+    "test": "echo \"No tests specified\" && exit 0"
+  },
+  "keywords": [
+    "mqtt",
+    "iot",
+    "subscriber",
+    "esp32",
+    "dht22",
+    "monitoring"
+  ],
+  "author": "PT. ChemMonitor",
+  "license": "MIT",
+  "dependencies": {
+    "mqtt": "^5.3.4"
+  }
+}

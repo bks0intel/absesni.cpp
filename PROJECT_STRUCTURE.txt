@@ -1,0 +1,243 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║     SISTEM PEMANTAUAN GUDANG BAHAN KIMIA - PT. CHEMMONITOR                  ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+📁 PROJECT STRUCTURE
+═══════════════════════════════════════════════════════════════════════════════
+
+/vercel/sandbox/
+│
+├── 📖 DOKUMENTASI (6 files)
+│   ├── INDEX.md                    ⭐ Navigasi proyek (MULAI DI SINI)
+│   ├── QUICKSTART.md               ⚡ Setup 5 menit
+│   ├── README.md                   📚 Dokumentasi lengkap
+│   ├── MQTT_DOCUMENTATION.md       📡 Penjelasan MQTT teknis
+│   ├── TESTING_GUIDE.md            🧪 Panduan testing + troubleshooting
+│   └── SUMMARY.md                  📊 Ringkasan proyek
+│
+├── 🔧 PUBLISHER - ESP32 (4 files)
+│   ├── sketch.ino                  💻 Kode Arduino ESP32
+│   ├── diagram.json                🔌 Konfigurasi Wokwi (ESP32+DHT22)
+│   ├── wokwi.toml                  ⚙️  Konfigurasi Wokwi network
+│   └── libraries.txt               📦 Dependencies Arduino
+│
+├── 📡 SUBSCRIBER - Python (2 files)
+│   ├── subscriber_python.py        🐍 Subscriber Python + UI warna
+│   └── requirements.txt            📦 Dependencies (paho-mqtt)
+│
+├── 📡 SUBSCRIBER - Node.js (2 files)
+│   ├── subscriber_nodejs.js        🟢 Subscriber Node.js + UI warna
+│   └── package.json                📦 Dependencies (mqtt)
+│
+├── 📡 SUBSCRIBER - Bash (1 file)
+│   └── subscriber_mosquitto.sh     💻 Subscriber CLI (mosquitto_sub)
+│
+└── 📄 PROJECT INFO (1 file)
+    └── PROJECT_STRUCTURE.txt       📋 File ini
+
+
+═══════════════════════════════════════════════════════════════════════════════
+🎯 QUICK START
+═══════════════════════════════════════════════════════════════════════════════
+
+1. Baca: INDEX.md (navigasi lengkap)
+2. Setup: QUICKSTART.md (5 menit)
+3. Testing: TESTING_GUIDE.md (verifikasi)
+
+
+═══════════════════════════════════════════════════════════════════════════════
+🏗️ ARCHITECTURE DIAGRAM
+═══════════════════════════════════════════════════════════════════════════════
+
+                            ┌─────────────────┐
+                            │   DHT22 Sensor  │
+                            │  Suhu & Humid   │
+                            └────────┬────────┘
+                                     │ GPIO 15
+                                     ▼
+                            ┌─────────────────┐
+                            │   ESP32 Board   │
+                            │   (Publisher)   │
+                            │                 │
+                            │ • Read DHT22    │
+                            │ • WiFi Connect  │
+                            │ • MQTT Publish  │
+                            │ • QoS 2         │
+                            └────────┬────────┘
+                                     │ WiFi
+                                     ▼
+                            ┌─────────────────┐
+                            │  MQTT Broker    │
+                            │  broker.emqx.io │
+                            │  Port: 1883     │
+                            │                 │
+                            │ • QoS 2         │
+                            │ • Retain Msg    │
+                            └────────┬────────┘
+                                     │
+                ┌────────────────────┼────────────────────┐
+                │                    │                    │
+                ▼                    ▼                    ▼
+       ┌────────────────┐   ┌────────────────┐  ┌────────────────┐
+       │ MQTT Explorer  │   │  Mosquitto CLI │  │ Python/Node.js │
+       │     (GUI)      │   │   (Terminal)   │  │    (Script)    │
+       │                │   │                │  │                │
+       │ • Visual       │   │ • Lightweight  │  │ • Customizable │
+       │ • Easy         │   │ • Fast         │  │ • Colorful     │
+       └────────────────┘   └────────────────┘  └────────────────┘
+            Subscriber           Subscriber          Subscriber
+
+
+═══════════════════════════════════════════════════════════════════════════════
+📡 MQTT TOPICS
+═══════════════════════════════════════════════════════════════════════════════
+
+gudang/
+  └─ kimia/
+      ├─ suhu          ← {"value":22.5,"unit":"celsius",...}
+      │                  QoS: 2, Retained: false, Interval: 5s
+      │
+      ├─ kelembaban    ← {"value":55.0,"unit":"percent",...}
+      │                  QoS: 2, Retained: false, Interval: 5s
+      │
+      └─ status        ← {"device":"ESP32_ChemMonitor",...}
+                         QoS: 2, Retained: TRUE ⭐, Saat koneksi
+
+Wildcard Subscription: gudang/kimia/#
+                       (Menerima SEMUA topik di atas)
+
+
+═══════════════════════════════════════════════════════════════════════════════
+🔄 DATA FLOW
+═══════════════════════════════════════════════════════════════════════════════
+
+1. DHT22 → ESP32
+   • Suhu: 22.5°C
+   • Kelembaban: 55.0%
+
+2. ESP32 → MQTT Broker
+   • Topik: gudang/kimia/suhu
+   • QoS: 2 (Exactly Once)
+   • Payload: {"value":22.5,"unit":"celsius","status":"NORMAL",...}
+
+3. ESP32 → MQTT Broker
+   • Topik: gudang/kimia/kelembaban
+   • QoS: 2 (Exactly Once)
+   • Payload: {"value":55.0,"unit":"percent","status":"NORMAL",...}
+
+4. ESP32 → MQTT Broker (Saat koneksi pertama)
+   • Topik: gudang/kimia/status
+   • QoS: 2 (Exactly Once)
+   • Retained: TRUE ⭐
+   • Payload: {"device":"ESP32_ChemMonitor","last_calibration":"2025-11-10",...}
+
+5. MQTT Broker → Subscriber
+   • Subscribe: gudang/kimia/#
+   • Terima: SEMUA pesan dari suhu, kelembaban, status
+
+
+═══════════════════════════════════════════════════════════════════════════════
+✅ PERSYARATAN TEKNIS
+═══════════════════════════════════════════════════════════════════════════════
+
+[✓] Sensor DHT22 untuk suhu dan kelembaban
+[✓] ESP32 sebagai Publisher
+[✓] Simulasi di Wokwi
+[✓] Protokol MQTT
+[✓] Broker publik (EMQX)
+[✓] Topik spesifik (gudang/kimia/suhu, gudang/kimia/kelembaban)
+[✓] Wildcard subscription (gudang/kimia/#)
+[✓] QoS Level 2 (Exactly Once)
+[✓] Retain Message (gudang/kimia/status)
+
+
+═══════════════════════════════════════════════════════════════════════════════
+🎓 KONSEP YANG DIIMPLEMENTASIKAN
+═══════════════════════════════════════════════════════════════════════════════
+
+1. MQTT Protocol
+   • Publish/Subscribe messaging pattern
+   • Lightweight protocol untuk IoT
+   • Broker sebagai message router
+
+2. QoS Level 2 (Exactly Once)
+   • Pesan dijamin sampai tepat 1 kali
+   • 4-way handshake (PUBLISH → PUBREC → PUBREL → PUBCOMP)
+   • Tidak ada duplikasi atau kehilangan data
+
+3. Retain Message
+   • Pesan disimpan di broker
+   • Subscriber baru langsung menerima
+   • Berguna untuk status/konfigurasi
+
+4. Wildcard Subscription
+   • # = multi-level wildcard
+   • Satu subscription untuk banyak topik
+   • Efisien dan scalable
+
+
+═══════════════════════════════════════════════════════════════════════════════
+📊 FILE STATISTICS
+═══════════════════════════════════════════════════════════════════════════════
+
+Total Files:        15 files
+Documentation:      6 files (60+ pages)
+Code Files:         8 files
+Configuration:      1 file
+
+Publisher:          4 files (sketch.ino, diagram.json, wokwi.toml, libraries.txt)
+Subscriber Python:  2 files (subscriber_python.py, requirements.txt)
+Subscriber Node.js: 2 files (subscriber_nodejs.js, package.json)
+Subscriber Bash:    1 file  (subscriber_mosquitto.sh)
+
+Total Lines:        ~2000+ lines
+Total Size:         ~80 KB
+
+
+═══════════════════════════════════════════════════════════════════════════════
+🛠️ TECHNOLOGIES
+═══════════════════════════════════════════════════════════════════════════════
+
+Hardware (Simulation):
+  • ESP32 DevKit V1
+  • DHT22 Temperature & Humidity Sensor
+
+Software:
+  • Arduino IDE / Wokwi Simulator
+  • PubSubClient Library (MQTT)
+  • DHT Sensor Library
+
+Protocols:
+  • MQTT v3.1.1
+  • WiFi (Wokwi-GUEST)
+
+Testing Tools:
+  • MQTT Explorer (GUI)
+  • Mosquitto Client (CLI)
+  • Python (paho-mqtt)
+  • Node.js (mqtt.js)
+
+
+═══════════════════════════════════════════════════════════════════════════════
+📞 SUPPORT
+═══════════════════════════════════════════════════════════════════════════════
+
+Documentation:  INDEX.md, README.md, MQTT_DOCUMENTATION.md
+Quick Start:    QUICKSTART.md
+Testing:        TESTING_GUIDE.md
+Summary:        SUMMARY.md
+
+Email:          support@chemmonitor.com
+IoT Team:       iot-team@chemmonitor.com
+Website:        www.chemmonitor.com
+
+
+═══════════════════════════════════════════════════════════════════════════════
+
+                    PT. CHEMMONITOR
+        Sistem Pemantauan Gudang Bahan Kimia
+           Monitoring Cerdas, Keamanan Maksimal
+
+═══════════════════════════════════════════════════════════════════════════════

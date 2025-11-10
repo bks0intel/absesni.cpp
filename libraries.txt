@@ -1,0 +1,9 @@
+# Wokwi Library Dependencies
+# Sistem Pemantauan Gudang Bahan Kimia - PT. ChemMonitor
+
+# MQTT Client Library
+PubSubClient
+
+# DHT Sensor Library
+DHT sensor library
+Adafruit Unified Sensor
